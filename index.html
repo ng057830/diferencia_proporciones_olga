@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Diferencia de Proporciones · ¿Empate Técnico entre Candidatos?</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
+  <script defer src="script.js"></script>
+</head>
+<body>
+  <div class="container">
+    <!-- ENCABEZADO EDITORIAL DE FIRMA ENCUESTADORA -->
+    <header class="app-header">
+      <div class="header-top-row">
+        <div class="brand-badge">
+          <span class="live-dot"></span>
+          <span>Firma Encuestadora · Comparación de Dos Candidatos</span>
+        </div>
+        <div class="census-pill">Censo Electoral: <strong>N = 100 000</strong> · Dos muestras independientes</div>
+      </div>
+
+      <h1>Intervalo de Confianza para la Diferencia de Proporciones (\(p_1 - p_2\))</h1>
+      <p class="subtitle">
+        Encuestamos dos muestras aleatorias <strong>independientes</strong>: apoyo a <strong class="c1-txt">Sofía Morales (\(p_1\))</strong> vs apoyo a <strong class="c2-txt">Carlos Mendoza (\(p_2\))</strong>. ¿Existe <strong>empate técnico</strong> o lidera un candidato?
+      </p>
+
+      <nav class="tabs-nav" role="tablist" aria-label="Vistas del laboratorio electoral">
+        <button class="tab-btn active" data-tab="sim" role="tab" aria-selected="true">
+          🗳️ 1. Simulador (Empate Técnico)
+        </button>
+        <button class="tab-btn" data-tab="bell" role="tab" aria-selected="false">
+          🔔 2. Distribución Z (Walpole)
+        </button>
+        <button class="tab-btn" data-tab="tie" role="tab" aria-selected="false">
+          ⚖️ 3. Empate Técnico y Normalidad
+        </button>
+        <button class="tab-btn" data-tab="size" role="tab" aria-selected="false">
+          📏 4. Tamaño Ideal (n)
+        </button>
+        <button class="tab-btn" data-tab="pop" role="tab" aria-selected="false">
+          🏛️ 5. Censo Real (2 Candidatos)
+        </button>
+      </nav>
+    </header>
+
+    <!-- ==========================================
+         VISTA 1: SIMULADOR DE DOS ENCUESTAS INDEPENDIENTES
+         ========================================== -->
+    <section id="view-sim" class="view active">
+      <!-- MARCADOR SUPERIOR -->
+      <div class="scoreboard" aria-live="polite">
+        <div class="score-card score-hits">
+          <div class="score-label">Aciertos (1 = Δ real dentro)</div>
+          <div class="score-main">
+            <strong id="kpi-ratio">0 / 0</strong>
+            <span class="score-tag" id="kpi-hits-detail">Sin encuestas</span>
+          </div>
+        </div>
+
+        <div class="score-card score-coverage">
+          <div class="score-pct-top">
+            <div class="score-label">Cobertura empírica</div>
+            <span class="score-target" id="kpi-target-label">Confianza: 95 %</span>
+          </div>
+          <div class="score-main">
+            <strong id="kpi-pct">— %</strong>
+            <span class="score-error-pill" id="kpi-misses">Fuera (0): 0</span>
+          </div>
+          <div class="coverage-bar-track">
+            <div class="coverage-bar-fill" id="kpi-bar-fill" style="width: 0%;"></div>
+            <div class="coverage-target-tick" id="kpi-target-tick" style="left: 95%;" title="Nivel de confianza teórico"></div>
+          </div>
+        </div>
+
+        <div class="score-card score-prop" id="delta-status-card">
+          <div class="score-label">Diferencia real (\(\Delta = p_1 - p_2\))</div>
+          <div class="score-main">
+            <strong id="kpi-delta">🔒 Oculta</strong>
+            <span class="score-tag" id="kpi-delta-sub">Haz una encuesta primero</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- BARRA DE CONTROLES -->
+      <div class="control-bar">
+        <div class="control-row-left">
+          <div class="control-group">
+            <span class="ctrl-label">Confianza:</span>
+            <div class="pill-group" id="conf-pills">
+              <button type="button" class="pill-btn" data-conf="0.90">90 %</button>
+              <button type="button" class="pill-btn active" data-conf="0.95">95 %</button>
+              <button type="button" class="pill-btn" data-conf="0.99">99 %</button>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <span class="ctrl-label">\(n_1 =\)</span>
+            <input type="number" id="input-n1" class="input-n-num" min="15" max="3000" step="1" value="60" aria-label="Tamaño muestra Sofía Morales">
+            <span class="ctrl-label">\(n_2 =\)</span>
+            <input type="number" id="input-n2" class="input-n-num" min="15" max="3000" step="1" value="60" aria-label="Tamaño muestra Carlos Mendoza">
+            <div class="pill-group" id="n-quick-pills">
+              <button type="button" class="pill-btn" data-npill="30">30</button>
+              <button type="button" class="pill-btn active" data-npill="60">60</button>
+              <button type="button" class="pill-btn" data-npill="150">150</button>
+              <button type="button" class="pill-btn" data-npill="400">400</button>
+              <button type="button" class="pill-btn" id="pill-ideal-n" data-npill="2135">2135 (ideal)</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="control-actions">
+          <button type="button" class="btn btn-step1" id="btn-draw">
+            🗳️ 1. Encuestar (60 y 60)
+          </button>
+          <button type="button" class="btn btn-step2" id="btn-verify" disabled>
+            🔍 2. Verificar Δ real
+          </button>
+          <button type="button" class="btn btn-fast" id="btn-quick-one" title="Encuesta y verifica al instante">
+            ⚡ +1 Encuesta
+          </button>
+          <button type="button" class="btn btn-ghost" id="btn-quick-five" title="Simular 5 encuestas">
+            +5
+          </button>
+          <button type="button" class="btn btn-ghost" id="btn-quick-twenty" title="Simular 20 encuestas">
+            +20
+          </button>
+          <button type="button" class="btn btn-reset" id="btn-new-pop" title="Nueva elección con ventaja oculta">
+            🔄 Nueva elección 🔒
+          </button>
+        </div>
+      </div>
+
+      <!-- TARJETA PRINCIPAL: INTERVALO ACTUAL -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 id="current-sample-title">Ficha de la Encuesta Comparativa</h2>
+            <p class="card-sub" id="current-sample-status">Extrae dos muestras aleatorias independientes para estimar \(p_1 - p_2\) y evaluar empate técnico.</p>
+          </div>
+          <div class="header-tools">
+            <div id="normality-warn" class="warn-pill hidden"></div>
+            <div id="tie-badge" class="tie-pill hidden"></div>
+            <div id="verdict-badge" class="verdict-badge hidden"></div>
+            <button type="button" class="chip-toggle" id="btn-scale-mode">
+              🔍 Zoom
+            </button>
+          </div>
+        </div>
+
+        <div class="svg-wrap">
+          <svg id="svg-current-ci" viewBox="0 0 860 215" role="img" aria-label="Intervalo de confianza actual para la diferencia de proporciones"></svg>
+        </div>
+
+        <!-- CONCLUSIÓN TIPO FIRMA ENCUESTADORA (EMPATE TÉCNICO) -->
+        <div class="conclusion-box" id="conclusion-box">
+          <span class="conclusion-icon">📋</span>
+          <div id="conclusion-text">
+            Aún no se ha levantado ninguna encuesta. Pulsa <strong>«1. Encuestar»</strong> para entrevistar a dos muestras independientes del censo electoral y evaluar si hay empate técnico.
+          </div>
+        </div>
+
+        <!-- ESTADÍSTICOS CLAVE -->
+        <div class="mini-stats" id="sample-stats-strip">
+          <div class="mini-stat mini-stat-c1">
+            <div class="mini-label">Sofía Morales (\(\hat{p}_1\))</div>
+            <strong id="st-p1">—</strong>
+          </div>
+          <div class="mini-stat mini-stat-c2">
+            <div class="mini-label">Carlos Mendoza (\(\hat{p}_2\))</div>
+            <strong id="st-p2">—</strong>
+          </div>
+          <div class="mini-stat">
+            <div class="mini-label">Diferencia (\(\hat{p}_1 - \hat{p}_2\))</div>
+            <strong id="st-diff">—</strong>
+          </div>
+          <div class="mini-stat">
+            <div class="mini-label">Error est. (\(EE\))</div>
+            <strong id="st-se">—</strong>
+          </div>
+          <div class="mini-stat">
+            <div class="mini-label">Crítico / Margen</div>
+            <strong id="st-crit-margin">—</strong>
+          </div>
+          <div class="mini-stat mini-stat-ci">
+            <div class="mini-label">Intervalo \([L_{\text{inf}}, L_{\text{sup}}]\)</div>
+            <strong id="st-ci">—</strong>
+          </div>
+        </div>
+
+        <!-- FÓRMULAS PASO A PASO CON KATEX -->
+        <details class="formula-drawer" open>
+          <summary>📐 Fórmulas y cálculo paso a paso (Tabla Walpole: \(1 - \alpha/2\))</summary>
+          <div class="formula-content">
+            <div class="formula-grid">
+              <div class="formula-item">
+                <div class="formula-label">1. Estimador puntual</div>
+                <div class="formula-math">\[\hat{\Delta} = \hat{p}_1 - \hat{p}_2 = \frac{x_1}{n_1} - \frac{x_2}{n_2}\]</div>
+              </div>
+              <div class="formula-item">
+                <div class="formula-label">2. Error estándar</div>
+                <div class="formula-math">\[EE = \sqrt{\frac{\hat{p}_1(1-\hat{p}_1)}{n_1} + \frac{\hat{p}_2(1-\hat{p}_2)}{n_2}}\]</div>
+              </div>
+              <div class="formula-item">
+                <div class="formula-label">3. Margen e intervalo (Walpole)</div>
+                <div class="formula-math">\[E = Z_{1-\alpha/2}\cdot EE \;\Rightarrow\; [\,\hat{\Delta}-E,\;\hat{\Delta}+E\,]\]</div>
+              </div>
+            </div>
+            <div class="formula-substituted" id="formula-substituted-text">
+              Extrae una encuesta para ver la sustitución numérica exacta.
+            </div>
+          </div>
+        </details>
+      </div>
+
+      <!-- DOS COLUMNAS: HISTORIAL + MUESTRAS DE AMBOS CANDIDATOS -->
+      <div class="two-col">
+        <div class="card">
+          <div class="card-header">
+            <h2>Historial de Encuestas (1 = Acierto · 0 = Fuera)</h2>
+            <button type="button" class="chip-toggle" id="btn-clear-history">Limpiar</button>
+          </div>
+
+          <div class="svg-wrap history-svg-wrap" id="history-container">
+            <svg id="svg-history" viewBox="0 0 500 220" role="img" aria-label="Historial de intervalos de confianza"></svg>
+          </div>
+
+          <div class="legend-inline">
+            <span><i class="dot dot-hit"></i> <strong>1:</strong> contiene \(\Delta\) real</span>
+            <span><i class="dot dot-miss"></i> <strong>0:</strong> fuera (Error Tipo I)</span>
+            <span class="hint-click">💡 Clic en cualquier fila para inspeccionarla</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 id="voters-title">Dos Muestras Independientes</h2>
+            <span class="scale-pill" id="voters-tally-pill">Muestra 1 y Muestra 2</span>
+          </div>
+
+          <div class="dual-voters-wrap" id="dual-voters-wrap">
+            <div class="empty-state">Sin ciudadanos encuestados aún</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==========================================
+         VISTA 2: DISTRIBUCIÓN NORMAL Z (WALPOLE)
+         ========================================== -->
+    <section id="view-bell" class="view">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>Distribución Normal Estándar \(Z\): Tabla de Walpole (\(1 - \alpha/2\))</h2>
+            <p class="card-sub">En Walpole leemos el área acumulada desde la cola izquierda: \(P(Z \le Z^*) = 1 - \alpha/2\).</p>
+          </div>
+        </div>
+
+        <div class="bell-controls">
+          <div class="control-group">
+            <span class="ctrl-label">Confianza \((1 - \alpha)\):</span>
+            <div class="pill-group" id="bell-conf-pills">
+              <button type="button" class="pill-btn" data-bconf="0.80">80 %</button>
+              <button type="button" class="pill-btn" data-bconf="0.90">90 %</button>
+              <button type="button" class="pill-btn active" data-bconf="0.95">95 %</button>
+              <button type="button" class="pill-btn" data-bconf="0.98">98 %</button>
+              <button type="button" class="pill-btn" data-bconf="0.99">99 %</button>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <span class="ctrl-label">Lectura de tabla:</span>
+            <div class="pill-group" id="bell-focus-pills">
+              <button type="button" class="pill-btn active" data-bfocus="cum">Tabla Walpole (cola izq. \(1 - \alpha/2\))</button>
+              <button type="button" class="pill-btn" data-bfocus="both">2 colas (\(\alpha/2\))</button>
+              <button type="button" class="pill-btn" data-bfocus="upper">Cola derecha (\(\alpha/2\))</button>
+            </div>
+          </div>
+
+          <label class="check-pill">
+            <input type="checkbox" id="chk-show-sample-z" checked>
+            <span>📍 Ubicar encuesta actual</span>
+          </label>
+        </div>
+
+        <div class="svg-wrap">
+          <svg id="svg-bell" viewBox="0 0 860 340" role="img" aria-label="Curva Normal Z con lectura Walpole"></svg>
+        </div>
+
+        <div class="visual-cards-3">
+          <div class="vcard vcard-green">
+            <div class="vcard-badge">Zona central</div>
+            <h3 id="vc-conf-title">1 − α = 95 %</h3>
+            <p>Probabilidad de que el intervalo capture \(\Delta = p_1 - p_2\)</p>
+          </div>
+
+          <div class="vcard vcard-red">
+            <div class="vcard-badge">2 Colas (Riesgo α)</div>
+            <h3 id="vc-alpha-title">α = 5 % → 2,5 % + 2,5 %</h3>
+            <p>Riesgo de Error Tipo I repartido simétricamente</p>
+          </div>
+
+          <div class="vcard vcard-teal">
+            <div class="vcard-badge">Tabla Walpole (cola izq.)</div>
+            <h3 id="vc-crit-title">Z* = ± 1,960</h3>
+            <p id="vc-crit-desc">Buscar P(Z ≤ Z*) = 1 − α/2 = 0,9750</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==========================================
+         VISTA 3: EMPATE TÉCNICO Y CONDICIÓN DE NORMALIDAD
+         ========================================== -->
+    <section id="view-tie" class="view">
+      <div class="two-col tie-layout">
+        <div class="card">
+          <div class="card-header">
+            <h2>1. ¿Cómo saber si hay empate técnico?</h2>
+          </div>
+
+          <div class="compare-stack">
+            <div class="case-card case-pos">
+              <div class="case-head">
+                <span class="case-badge badge-c1">+</span>
+                <div>
+                  <strong>Todo el intervalo es positivo (\(L_{\text{inf}} > 0\))</strong>
+                  <small>El 0 queda a la izquierda del intervalo</small>
+                </div>
+              </div>
+              <p>Hay evidencia al \((1-\alpha)\) de confianza de que <strong>Sofía Morales (\(p_1\)) supera a Carlos Mendoza (\(p_2\))</strong>.</p>
+            </div>
+
+            <div class="case-card case-tie">
+              <div class="case-head">
+                <span class="case-badge badge-tie">0</span>
+                <div>
+                  <strong>El 0 está dentro del intervalo (\(L_{\text{inf}} \le 0 \le L_{\text{sup}}\))</strong>
+                  <small>Signos opuestos: extremo negativo y extremo positivo</small>
+                </div>
+              </div>
+              <p><strong>⚖️ Empate técnico:</strong> la diferencia real podría ser positiva, nula o negativa. Aunque \(\hat{p}_1\) sea un poco mayor que \(\hat{p}_2\), la diferencia está dentro del margen de error.</p>
+            </div>
+
+            <div class="case-card case-neg">
+              <div class="case-head">
+                <span class="case-badge badge-c2">−</span>
+                <div>
+                  <strong>Todo el intervalo es negativo (\(L_{\text{sup}} < 0\))</strong>
+                  <small>El 0 queda a la derecha del intervalo</small>
+                </div>
+              </div>
+              <p>Hay evidencia al \((1-\alpha)\) de confianza de que <strong>Carlos Mendoza (\(p_2\)) supera a Sofía Morales (\(p_1\))</strong>.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>2. ¿Por qué \(Z\) y por qué dos muestras independientes?</h2>
+          </div>
+
+          <div class="compare-stack">
+            <div class="rule-callout">
+              <strong>1) ¿Por qué Normal \(Z\) (y no \(t\))?</strong><br>
+              Porque en proporciones la varianza de cada grupo es \(p_i(1-p_i)\): depende únicamente de \(p_i\) y no introduce un parámetro \(\sigma\) independiente. Además, la suma de varianzas de dos muestras independientes es:
+              <div class="rule-math">\[\text{Var}(\hat{p}_1 - \hat{p}_2) = \frac{p_1(1-p_1)}{n_1} + \frac{p_2(1-p_2)}{n_2}\]</div>
+            </div>
+
+            <div class="rule-callout callout-teal">
+              <strong>2) Condición de validez en ambas muestras:</strong><br>
+              Para usar la Normal \(Z\) (Walpole) se requiere al menos 5 «Sí» y 5 «No» en <strong>cada</strong> muestra:
+              <div class="rule-math">\[n_1\hat{p}_1 \ge 5,\; n_1\hat{q}_1 \ge 5 \quad \text{y} \quad n_2\hat{p}_2 \ge 5,\; n_2\hat{q}_2 \ge 5\]</div>
+            </div>
+
+            <div class="svg-wrap">
+              <svg id="svg-three-cases" viewBox="0 0 540 190" role="img" aria-label="Esquema visual de los tres casos de empate técnico"></svg>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==========================================
+         VISTA 4: TAMAÑO MUESTRAL IDEAL (POR MUESTRA)
+         ========================================== -->
+    <section id="view-size" class="view">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>Tamaño Muestral Ideal (\(n\) por candidato)</h2>
+            <p class="card-sub">Para comparar <strong>dos</strong> proporciones independientes con el mismo margen \(\pm E\), se requiere el <strong>doble</strong> de muestra por grupo que para una sola proporción.</p>
+          </div>
+          <div class="header-tools">
+            <button type="button" class="chip-toggle" id="btn-use-conservative">🛡️ Conservador (0,50 y 0,50)</button>
+            <button type="button" class="chip-toggle" id="btn-use-sample-p">📥 Usar \(\hat{p}_1, \hat{p}_2\) actuales</button>
+            <button type="button" class="btn btn-fast" id="btn-apply-ideal-n">🎯 Encuestar con n = 2 135 c/u</button>
+          </div>
+        </div>
+
+        <div class="size-controls">
+          <div class="size-field">
+            <div class="mini-label">Confianza \((1 - \alpha)\)</div>
+            <div class="pill-group" id="size-conf-pills">
+              <button type="button" class="pill-btn" data-sconf="0.90">90 %</button>
+              <button type="button" class="pill-btn active" data-sconf="0.95">95 %</button>
+              <button type="button" class="pill-btn" data-sconf="0.99">99 %</button>
+            </div>
+          </div>
+
+          <div class="size-field">
+            <label class="mini-label" for="in-size-p1">Proporciones esperadas (\(p_1\) y \(p_2\))</label>
+            <div class="dual-inputs">
+              <input type="number" id="in-size-p1" class="size-num-sm" step="0.01" min="0.05" max="0.95" value="0.50" aria-label="p1 esperada">
+              <span class="unit-tag">y</span>
+              <input type="number" id="in-size-p2" class="size-num-sm" step="0.01" min="0.05" max="0.95" value="0.50" aria-label="p2 esperada">
+            </div>
+            <span class="field-hint" id="size-pq-hint">p1q1 + p2q2 = 0,5000 (máximo)</span>
+          </div>
+
+          <div class="size-field">
+            <label class="mini-label" for="in-size-e">Margen máximo (\(\pm E\) pp)</label>
+            <div class="e-input-wrap">
+              <input type="number" id="in-size-e" class="size-num" step="0.5" min="1" max="15" value="3">
+              <span class="unit-tag">pp</span>
+            </div>
+            <div class="mini-presets" id="e-presets">
+              <button type="button" class="mini-chip active" data-epct="3">±3 pp</button>
+              <button type="button" class="mini-chip" data-epct="5">±5 pp</button>
+              <button type="button" class="mini-chip" data-epct="8">±8 pp</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="size-equation-box" id="size-equation-box"></div>
+
+        <div class="svg-wrap">
+          <svg id="svg-sample-size" viewBox="0 0 860 245" role="img" aria-label="Curva de margen de error según tamaño muestral por candidato"></svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==========================================
+         VISTA 5: CENSO REAL (AMBOS CANDIDATOS)
+         ========================================== -->
+    <section id="view-pop" class="view">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>Censo Electoral Real: Sofía Morales (\(p_1\)) vs Carlos Mendoza (\(p_2\))</h2>
+            <p class="card-sub">Las proporciones reales y la ventaja \(\Delta = p_1 - p_2\) permanecen selladas hasta verificar la primera encuesta.</p>
+          </div>
+          <div class="pop-badges">
+            <span class="scale-pill">N = 100 000 votantes</span>
+            <span class="scale-pill" id="pop-delta-badge">Δ real: 🔒 Oculta</span>
+          </div>
+        </div>
+
+        <div class="svg-wrap">
+          <svg id="svg-population" viewBox="0 0 860 310" role="img" aria-label="Intención de voto real de ambos candidatos en el censo"></svg>
+        </div>
+
+        <div class="legend-inline">
+          <span><i class="dot dot-c1"></i> Sofía Morales (\(p_1\))</span>
+          <span><i class="dot dot-c2"></i> Carlos Mendoza (\(p_2\))</span>
+          <span><i class="dot dot-sample"></i> Estimación de tu encuesta actual (\(\hat{p}_1, \hat{p}_2\))</span>
+        </div>
+      </div>
+    </section>
+  </div>
+</body>
+</html>
