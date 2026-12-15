@@ -133,16 +133,16 @@ function generatePopulation(isInitial = false) {
   let rng, t1, t2;
   if (isInitial) {
     rng = mulberry32(20261215);
-    // Elección muy reñida (ventaja real de +4,6 pp → ideal para debatir empate técnico)
+    // Elección reñida donde siempre lidera Sofía Morales (+4,6 pp)
     t1 = 0.518;
     t2 = 0.472;
   } else {
     state.seedCounter++;
     rng = mulberry32(Date.now() + state.seedCounter * 9973);
-    t1 = 0.36 + rng() * 0.28;
-    // Ventaja secreta entre -12 pp y +12 pp
-    const shift = -0.12 + rng() * 0.24;
-    t2 = Math.max(0.28, Math.min(0.70, t1 - shift));
+    // Siempre lidera Sofía Morales (p1 > p2) con ventaja secreta entre +3 pp y +12 pp
+    t1 = 0.48 + rng() * 0.16;
+    const shift = 0.03 + rng() * 0.09;
+    t2 = Math.max(0.32, t1 - shift);
   }
 
   let y1 = 0, y2 = 0;
