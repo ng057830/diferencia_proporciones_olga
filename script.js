@@ -1225,13 +1225,11 @@ document.addEventListener('DOMContentLoaded', () => {
   generatePopulation(true);
   initEvents();
   updateAllViews();
-  if (window.renderMathInElement) {
-    window.renderMathInElement(conclBox, {
-      delimiters: [
-        { left: '\\(', right: '\\)', display: false },
-        { left: '\\[', right: '\\]', display: true }
-      ],
-      throwOnError: false
-    });
-  }
+  renderAllMath();
+});
+
+window.addEventListener('load', () => {
+  renderAllMath();
+  renderSampleSizeView();
+  if (state.currentSample) updateSampleStatsStrip();
 });
